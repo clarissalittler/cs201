@@ -1,0 +1,46 @@
+* Agenda
+** Last time
+ + Each borrow rule rejects a C bug: double free, dangling realloc, returning a local
+ + What happens to those rules when threads share data?
+** Hook: the racy counter doesn't compile
+ + =concurrency/broken/c1_racy_counter.rs= (three errors)
+ + Both reasons are real C bugs: a thread may outlive the counter on main's stack, and eight threads would each hold =&mut=
+ + Thesis: data races become compile errors; deadlock is still logic you design out
+** Threads
+ + =concurrency/src/bin/01_spawn.rs=, =broken/c2_rc_not_send.rs=
+ + =spawn=, =move= closures, =join= returns a typed value instead of =void*=
+ + =Rc= is not =Send= because its count isn't atomic
+** Shared state
+ + =concurrency/src/bin/02_counter.rs=, =broken/c3_arc_without_mutex.rs=, =broken/c4_bypass_the_lock.rs=
+ + =Arc= for shared ownership; =Mutex<T>= owns its data
+ + The comment "this mutex protects balance" moves into the type
+ + The guard unlocks on drop
+ + Atomics are one =lock xadd=
+** Condition variables
+ + =concurrency/src/bin/03_handoff.rs=
+ + =wait()= needs the guard
+ + The predicate and the value live inside the =Mutex= together
+ + =wait_while= is the =while (!ready) pthread_cond_wait= loop
+** Break
+** Bounded buffer twice
+ + =concurrency/src/bin/04_bb_condvar.rs=: a =Mutex= and two =Condvar=s
+ + =concurrency/src/bin/05_bb_channel.rs=: a bounded channel
+ + Dropping every =Sender= replaces the poison pills
+ + What happens if you remove =drop(tx)=?
+** Dining philosophers
+ + =06_dp_naive.rs=, =07_dp_ordered.rs=, =08_dp_waiter.rs=, and =src/lib.rs=
+ + The naive one compiles without a warning and still deadlocks
+ + =06_dp_naive 5 1000 1000=: read the cycle the watchdog prints
+ + Walk the four Coffman conditions against that output
+ + Run =06_dp_naive 5 3000 0= a few times: "it worked when I ran it" proves nothing
+ + =diff= naive against ordered: the whole fix is two lines
+ + The waiter's =Semaphore= is built from =Mutex= plus =Condvar=; its =Permit= releases on drop
+** Scoped threads
+ + =concurrency/src/bin/09_scoped_sum.rs=
+ + Borrow a =Vec= across threads with no =Arc=, each thread writing its own =&mut= slot
+** Wrap
+ + =concurrency/src/bin/10_echo_server.rs=: the sockets unit in Rust, a thread per connection, as a demo
+ + What Rust turns into a compile error, and what it doesn't
+** Exercise (ungraded)
+ + In =08_dp_waiter.rs= change =Semaphore::new(n - 1)= to =Semaphore::new(n)=
+ + Predict, then run with gap 1000

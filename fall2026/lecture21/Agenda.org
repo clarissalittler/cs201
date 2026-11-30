@@ -1,0 +1,47 @@
+* Agenda
+** Hook: four C programs that compile and are wrong
+ + =make demo=, then =make asan=
+ + =01_double_free.c=, =02_dangling_realloc.c=, =03_return_local.c=, =04_errno_sum.c=
+ + Which of these would code review catch?
+ + Thesis: each borrow-checker rule rejects a program that would be undefined behavior in C
+** Rust in 15 minutes
+ + =cargo new hello= and =cargo run=
+ + =let= and =mut=, =fn=, expressions vs statements, =println!=
+ + Follow along locally or in the Playground
+** Ownership and moves
+ + =ownership/src/bin/01_move.rs=, =ownership/broken/b1_use_after_move.rs=
+ + A =String= is (ptr, len, cap) on the stack
+ + A move copies those 24 bytes and retires the old name, so free runs once
+ + =clone()= is the explicit malloc plus memcpy; integers are =Copy=
+ + Drop is free with a guarantee: watch each drop print exactly once
+** Borrowing: shared XOR mutable
+ + =ownership/src/bin/02_borrow.rs=, =broken/b2_push_while_borrowed.rs=, =broken/b4_two_mut.rs=
+ + The realloc bug is the centerpiece: slow down on b2
+ + In C the buffer moved and =*first= read garbage with no warning
+ + Rust refuses because =push= needs =&mut= while a shared borrow is live
+ + Watch the buffer's address change as capacity doubles
+ + Two live =&mut= is the restrict / overlapping memcpy rule
+** Returning a reference to a local
+ + =03_return_local.c= next to =broken/b3_return_local.rs= (E0515)
+ + -1 instead of 42 at -O0, 32766 at -O2, no warning
+ + Draw =%rsp=: after =ret= the slot is free and the next call's local lands in it
+** Break
+** Slices are fat pointers
+ + =ownership/src/bin/03_slices.rs=
+ + =&str= and =&[T]= are (ptr, len); =String= and =Vec= own the heap bytes
+ + Literals live in .rodata
+ + Why is =size_of::<&str>()= 16 but =size_of::<&i32>()= 8?
+** Enums are tagged unions the compiler checks
+ + =ownership/src/bin/04_option_enum.rs=, =broken/b5_missing_case.rs=
+ + =Option= replaces NULL
+ + =Option<&T>= is still 8 bytes: None is stored as address 0, the NULL convention made type-safe
+** Errors as values
+ + =04_errno_sum.c= next to =ownership/src/bin/05_result.rs=, =broken/b6_ignore_result.rs=
+ + The same file-summing program with errno and with =Result=
+ + What does =?= do when the =Result= is =Err=?
+ + (If it fits) ownership is affine typing; =Option= and =Result= are Maybe and Either; =?= is bind for =Result=
+** In-class exercise (ungraded, works in the Playground)
+ + Fix =b2_push_while_borrowed.rs= three ways: copy the value out, clone, or take the reference after the loop
+ + Which one should the C programmer have written?
+** Next time
+ + What happens to these rules when threads share data?

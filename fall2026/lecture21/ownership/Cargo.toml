@@ -1,0 +1,8 @@
+[package]
+name = "ownership"
+version = "0.1.0"
+edition = "2021"
+
+# No dependencies: everything here uses only the standard library,
+# so it builds offline on the lab machines.
+[dependencies]

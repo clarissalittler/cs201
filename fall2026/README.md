@@ -28,6 +28,8 @@ we revisit them later.
 | 18 | The linker and the ELF format | [lecture18/Agenda.org](lecture18/Agenda.org) |
 | 19 | Heap ownership and a memory-debugging clinic | [lecture19/Agenda.org](lecture19/Agenda.org) |
 | 20 | Kernel organization: follow one request through the system | [lecture20/Agenda.org](lecture20/Agenda.org) |
+| 21 | Rust: ownership, borrowing, and errors as values | [lecture21/Agenda.org](lecture21/Agenda.org) |
+| 22 | Rust: fearless concurrency, and what it doesn't fix | [lecture22/Agenda.org](lecture22/Agenda.org) |
 
 [LECTURE-PLAN.org](LECTURE-PLAN.org) contains the overall schedule and proposed
 assignment windows. Two two-hour classes per week is confirmed; actual dates
