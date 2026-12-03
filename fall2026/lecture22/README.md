@@ -38,6 +38,18 @@ saw a deadlock.
 for the Rust Playground. They default to 5 philosophers, 200 meals and a
 1000 µs pause, so the naive one deadlocks on the first try.
 
+`philosophers_naive.rs`, `philosophers_ordered.rs` and `philosophers_waiter.rs`
+are shorter versions with no driver or watchdog. Each one is a single file with
+one `main`, an `Arc<Vec<Mutex<u32>>>` of forks shared by `thread::spawn`
+threads, the same `Arc<Mutex<T>>` pattern as `02_counter`. The waiter adds a
+ten-line `Semaphore` built from `Mutex` and `Condvar`. Build each one with
+`rustc`, or paste it into the Playground. The naive one prints that all five
+philosophers hold their left fork, and then it hangs until you press Ctrl-C.
+`diff philosophers_naive.rs philosophers_ordered.rs` shows the fix is one line.
+The waiter with `Semaphore::new(N)` instead of `N - 1` deadlocks again. In
+testing, naive and waiter with `N` seats deadlocked in 3 of 3 runs, and
+ordered and waiter finished in 3 of 3.
+
 Agenda.org is the outline to teach from; preparation and pacing notes follow below.
 
 ## What Rust catches
