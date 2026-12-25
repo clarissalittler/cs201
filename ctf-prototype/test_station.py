@@ -165,11 +165,17 @@ class Station(unittest.TestCase):
         for level, values in OBSERVATIONS.items():
             with self.subTest(level=level):
                 self.assertIn("03:", self.console("evidence", level))
-                self.assertIn("Usage", self.console("check", level, status=2))
+                usage = self.console("check", level, status=2)
+                self.assertIn("Usage", usage)
+                fields = usage.split()[-len(values):]
+                feedback = set()
                 for index in range(len(values)):
                     wrong = list(values)
                     wrong[index] = "99"
-                    self.assertIn("Recheck", self.console("check", level, *wrong, status=1))
+                    message = self.console("check", level, *wrong, status=1)
+                    self.assertIn(f"Recheck {fields[index]}. ", message)
+                    feedback.add(message.split(". ", 1)[1])
+                self.assertEqual(len(feedback), len(values))
                 success = self.console("check", level, *values)
                 self.assertIn("CS201{outage_", success)
                 if os.getenv("SHOW_KEY"):
@@ -204,6 +210,37 @@ class Station(unittest.TestCase):
         self.assertNotIn("Incident reconstruction", self.console("outage"))
         self.assertNotIn("NORTH DEPOT ONLINE", self.console("export"))
 
+    def test_stream_checkpoints(self):
+        self.console("open", 11)
+        path = self.root / "work/stream.c"
+        first = self.console("check", 11, status=1)
+        self.assertIn("unfinished IN | expected silence", first)
+        self.assertNotIn("2. Clients", first)
+        fixed = reference(11, path.read_text())
+        path.write_text(fixed.split("void disconnect")[0] +
+                        "void disconnect(struct stream *client) { (void)client; }\n")
+        second = self.console("check", 11, status=1)
+        self.assertIn("slot reuse", second)
+        self.assertNotIn("3. Limits", second)
+        path.write_text(fixed.replace("client->discard = true;", "client->discard = false;"))
+        third = self.console("check", 11, status=1)
+        self.assertIn("overlong, then valid", third)
+        self.assertNotIn("slot reuse", third)
+        self.assertIn("0/8 records", self.console("outage"))
+
+    def test_send_rehearsal(self):
+        self.assertIn("interrupted twice", self.console("evidence", 17))
+        report = self.console("check", 17, status=1)
+        self.assertIn("63 bytes remain", report)
+        self.assertIn("Interrupted", report)
+        self.assertLess(report.index("03:17 report"), report.index("empty block"))
+        path = self.root / "work/transmit.c"
+        fixed = reference(17, path.read_text())
+        path.write_text(fixed.replace("length - offset", "length"))
+        self.assertIn("expected a request for 63, got 100", self.console("check", 17, status=1))
+        path.write_text(fixed.replace("if (sent < 0 && errno == EINTR)", "if (sent < 0)"))
+        self.assertIn("previous call failed", self.console("check", 17, status=1))
+
     def test_incident_near_misses(self):
         for level in (11, 12, 17, 18):
             self.console("open", level)
@@ -221,7 +258,7 @@ class Station(unittest.TestCase):
                 diagnostic = "next unsent offset"
             else:
                 bad = fixed.replace("saved.len()", "saved.chars().count()")
-                diagnostic = "Repair incomplete"
+                diagnostic = "archive must count bytes"
             path.write_text(bad)
             self.assertIn(diagnostic, self.console("check", level, status=1))
         self.assertIn("0/8 records", self.console("outage"))

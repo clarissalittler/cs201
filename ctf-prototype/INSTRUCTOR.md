@@ -105,11 +105,43 @@ Add the Rust epilogue when the class reaches ownership.
 | 17 · Return to Sender | [Lecture 17](../fall2026/lecture17/Agenda.org), 15–25 min | Only 37 bytes reached the desk. Retry the unsent suffix. EINTR preserves the offset. An error after partial success still matters. |
 | 18 · Borrowed Time | [Lecture 21 examples](../fall2026/lecture21/ownership/src/bin/02_borrow.rs), 20–30 min | Read length before losing access, end the shared borrow before mutation, return an owned tag. The port postdates the incident. |
 
-These are planning estimates. The eight records are a fictional incident.
-The two network replays use supplied chunks and a scripted transport.
-The pipe, cache and buffering experiments run real local programs.
-The Rust check compiles the student's file first so the initial errors
-point to student code. The harness then checks ownership and behavior.
+These are planning estimates. Adjust to the examples the class has
+actually seen. The records are fictional. The pipe, cache and buffering
+experiments run real local programs.
+
+### When to assign each record
+
+- **13, then 14.** After the chunk discussion in Lecture 11, have students
+  translate the tally into the per-element check in [Assignment 3](../assignments/assignment3.md).
+  A log of bad coverage cannot identify a missing lock. Save 14 for the
+  two-lock example in Lecture 12. Ask a pair to act out one possible next
+  step in each earlier sample before accepting a claim of deadlock.
+- **16.** Redraw the two-set cache from Lecture 13 with four slots before
+  timing [the larger scan](outage/route.c). Ask which block must leave
+  the set. Students can read the tile order straight from the trace.
+  No tiling algorithm or particular speedup is required.
+- **12, then 15.** Start 12 after [fdPipe.c](../fall2026/lecture15/fdPipe.c).
+  The guide introduces `dup` even if you skipped redirection. Ask for
+  the descriptor sketch from the two original trials. The control socket
+  and `poll` belong to the driver and can wait until Lecture 17.
+  For 15 combine [fork](../fall2026/lecture8/fork_lifecycle.c) with
+  [stdio buffering](../fall2026/lecture16/stdioBuffering.c). Ask for the
+  prediction before running the explicit modes. The driver sets them.
+- **17, then 11.** If Lecture 17 splits across meetings, start with 17
+  once students have discussed short sends. Adapt [writeAll](../fall2026/lecture15/fdCat.c)
+  and use the supplied rehearsal for the extra interruption rule. Wait for
+  per-client state in the second half of Lecture 17 before 11. The
+  [Assignment 4](../assignments/assignment4.md) echo examples skip framing.
+  In 11, give credit for a correct split-line trace even if the pair
+  needs more time for disconnects and overlong lines. The flag requires
+  all three groups. Neither exercise requires writing a socket server.
+- **18.** Wait for [moves](../fall2026/lecture21/ownership/src/bin/01_move.rs),
+  [borrows](../fall2026/lecture21/ownership/src/bin/02_borrow.rs) and
+  [slices](../fall2026/lecture21/ownership/src/bin/03_slices.rs).
+  Ask students to identify the owner before accepting a compiler suggestion
+  to clone. The checker compiles the student file alone first, then checks
+  the interface, original allocation, byte counts and returned text.
+  Students need no explicit lifetime annotations.
 
 **Debrief** · Ask for the cause, a separate recovery failure and two
 misleading observations before revealing the verdict. The bad coverage

@@ -182,20 +182,33 @@ Flag ________   File ________
 | 5 | | | |
 
 How many recount commands crossed the wire? What would prove acceptance?
-What happens on a disconnect or on the seventeenth payload byte?
+
+For each input below start with a fresh client. Mark `used` and
+`discard` between calls. What, if anything, gets emitted?
+
+| First chunk | used | discard | Next event | Output |
+|---|---|---|---|---|
+| 16 payload bytes | | | newline | |
+| 17 payload bytes | | | `TAIL\nOK\n` | |
+| 17 payload bytes | | | disconnect, then `NEW\n` in reused slot | |
 
 ## 12 · The Last Message
 
 Flag ________   File ________
 
-| Process | Pipe descriptors after fork | Descriptors after setup | At the attempted EOF read |
+For the original first trial, label each descriptor R or W. Include
+the result of `dup` in the auditor's row.
+
+| Process | After fork and any dup | After setup | At the attempted EOF read |
 |---|---|---|---|
 | Relay | | | |
 | Probe | | | |
 | Auditor | | | |
 
-Identify the remaining writer in both runs. What is that process waiting
-for? Explain why receiving the last intended byte doesn't suffice.
+Last writer (process and fd) in trial 1 ________   Trial 2 ________
+
+What is that process waiting for? Why doesn't receiving the last intended
+byte suffice? What does the next read show after the repair?
 
 ## 13 · The Missing Shipment
 
@@ -205,16 +218,21 @@ Flag ________
 |---|---|---|---|---|---|---|---|---|
 | DONE ticks | | | | | | | | |
 | Crews | | | | | | | | |
+| Visits per bin in this range | | | | | | | | |
 
 Total inspections ______   Distinct bins ______   First repeat ______   First gap ______
 
-What would an array-wide check catch? What remains unknown about the cause?
+Which two completion ticks conflict? What would you check for each array
+element after joining the workers? What remains unknown about the cause?
 
 ## 14 · Everybody Is Waiting
 
 Flag ________
 
-| Sample | Packer needs | Recorder needs | Possible next action or cycle |
+Write each worker's held mutex and its request separately. Use a dash
+for none, and describe a condition wait in words.
+
+| Sample | Packer holds / needs | Recorder holds / needs | Possible next action or cycle |
 |---|---|---|---|
 | A | | | |
 | B | | | |
@@ -235,14 +253,22 @@ Flag ________
 | flush | | | |
 | full with one more fork in each process | | | |
 
-Which observation would distinguish two independent alarm calls from a
-duplicated output buffer?
+How many times does the code reach the alarm call? Compare full and
+flush. How did changing just the flush point affect the number of lines?
 
 ## 16 · The Fastest Route
 
 Flag ________
 
-Trace the first four column accesses as index → block → set → hit or miss.
+Start the column trace here. Write a dash for an empty set. Continue
+on paper, clearing the cache only when you change traversals.
+
+| Array index | Block | Set | Block there before | Hit or miss | Eviction? |
+|---|---|---|---|---|---|
+| 0 | | | | | |
+| 4 | | | | | |
+| 8 | | | | | |
+| 12 | | | | | |
 
 | Order | Model misses | Real checksum | Observed times |
 |---|---|---|---|
@@ -259,10 +285,15 @@ Flag ________   File ________
 | Call | Starting offset | Requested length | Result | Next action |
 |---|---|---|---|---|
 | Report, first | | | | |
-| Report, second | | | | |
+| Report, proposed second | | | | |
+| Rehearsal 1 | | | -1 (EINTR) | |
+| Rehearsal 2 | | | 3 | |
+| Rehearsal 3 | | | -1 (EINTR) | |
+| Rehearsal 4 | | | 2 | |
+| Rehearsal 5 | | | 7 | |
 
-Extend this table for the interrupted test. What information could the
-desk recover from the original partial report?
+Restart at offset zero with 12 bytes for the rehearsal. Which calls
+retry the same bytes? What could the desk recover from the original report?
 
 ## 18 · Borrowed Time
 
@@ -274,8 +305,9 @@ Flag ________   File ________
 | stamp | | | |
 | tag | | | |
 
-Compare the lifetime of the returned tag to a C allocation. When was
-this program written relative to the outage?
+Who can use the tag after the input is dropped? Compare with a C
+function returning a pointer to a local array. When was this program
+written relative to the outage?
 
 ## Shift handoff
 

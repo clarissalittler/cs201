@@ -35,7 +35,7 @@ Start with `./ctf open 0`.
 | After Lecture 13 | 16 | Simulate cache behavior and measure locality |
 | After Lecture 15 | 12 | Investigate pipe EOF across three processes |
 | After Lecture 16 | 15 | Reproduce an alarm with fork and buffered output |
-| After Lecture 17 | 11, 17 | Repair line framing and a partial transfer loop |
+| After Lecture 17 | 17, then 11 | Adapt the file copy loop to short sends, then assemble lines per client |
 | After Lecture 18 | 5–7 | ELF, dynamic linking and Lecture 14's page permissions |
 | After Lecture 19 | 10 | Repair C ownership and cleanup |
 | After Lecture 21 | 18 | Repair moves and borrows in Rust |

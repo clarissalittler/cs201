@@ -1,7 +1,7 @@
 #include <unistd.h>
 
 /* Called after fork. The relay reads the report to EOF. The probe writes it.
-   The auditor inherited a second name for the report output during startup.
+   The auditor duplicated its inherited report output during startup.
    It must stay alive to record the relay's final status on a separate channel.
    Close only unused report descriptors. Keep all three roles running. */
 

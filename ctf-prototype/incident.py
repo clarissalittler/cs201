@@ -19,10 +19,26 @@ TIMELINE = {
     18: ("03:22:00", "labels", "After manual recovery, the archive can now own its tags independently of the desk's input."),
 }
 FIELDS = {
-    13: ("total distinct first_repeat first_gap", "Count DONE ranges inclusively, once per completed inspection."),
-    14: ("sample packer_needs recorder_needs heartbeat", "Look for the earliest closed wait cycle. Use the requested mutex names, not the held ones."),
-    15: ("line full flush twice", "Count ALARM lines only. For the prediction, draw one more fork for each process before flushing."),
-    16: ("rows columns tiles first_eviction", "Start cold each time. For the last field, give the column traversal index that first replaces a resident line."),
+    13: ("total distinct first_repeat first_gap", (
+        "Sum the sizes of all DONE ranges. Include both endpoints and count repeats.",
+        "How many bins have at least one DONE mark? Count each such bin once.",
+        "Scan from bin zero for the first tally above one. Give the bin number.",
+        "Look for the lowest bin with no DONE marks. A CLAIM can be cancelled.")),
+    14: ("sample packer_needs recorder_needs heartbeat", (
+        "Draw fresh arrows for each sample. Where do they first form a cycle?",
+        "Which mutex is the packer waiting to acquire? Check the state column.",
+        "Follow the recorder's request to the mutex the other worker owns.",
+        "Read the publication count on the same row as the first cycle.")),
+    15: ("line full flush twice", (
+        "Run ./outage/ghost line at the shell. Count only ALARM lines.",
+        "Use ./outage/ghost full. What remains in memory when fork runs?",
+        "Use ./outage/ghost flush. What did fflush send before fork?",
+        "Start with full buffering. Draw one more fork for each process before flushing.")),
+    16: ("rows columns tiles first_eviction", (
+        "Start empty. Which adjacent indices in rows share a block?",
+        "Clear all four sets. Track which block occupies each set as you read columns.",
+        "Keep the cache across tile boundaries. Which blocks can you reuse?",
+        "Give the array index in columns that first displaces a block from an occupied set.")),
 }
 VERDICT = (13, 14, 12, 15)
 ROLES = ("recount trigger", "publication freeze", "blocked restart", "duplicate alarm")
@@ -91,13 +107,13 @@ def cache():
 
 
 def observe(level, args):
-    fields, hint = FIELDS[level]
+    fields, hints = FIELDS[level]
     if len(args) != len(fields.split()):
         raise ValueError(f"Usage: check {level} {fields}")
     expected = {13: inspections, 14: first_cycle, 15: alarms, 16: cache}[level]()
-    if len(expected) != len(args):
+    if len(expected) != len(args) or len(hints) != len(args):
         raise RuntimeError("The station record is incomplete. Check your copy of outage/.")
-    for field, actual, value in zip(fields.split(), args, expected):
+    for field, actual, value, hint in zip(fields.split(), args, expected, hints):
         if isinstance(value, int):
             try:
                 actual = int(actual, 10)
@@ -127,7 +143,10 @@ def timeline(recovered, confirmed):
                           "", "Final shift note: Which change would prevent the freeze,",
                           "and which would only improve our diagnosis?"])
     else:
-        lines.extend(["", "Use evidence N for the raw record. After investigating, enter",
-                      "verdict TRIGGER FREEZE RESTART ECHO using four level numbers.",
-                      "See OUTAGE.md for the four questions."])
+        lines.extend(["", "Use evidence N for the record and guide N for the task.",
+                      "Suggested course order  13 14 16 12 15 17 11 18",
+                      "For the verdict, give four recovered level numbers in this order.",
+                      "verdict TRIGGER FREEZE RESTART ECHO",
+                      "What prompted a recount? What froze publication?",
+                      "What blocked recovery? Why did the alarm print twice?"])
     return "\n".join(lines)

@@ -110,7 +110,10 @@ def brief(level, row):
         print(f"\n  evidence {level}  Read the {incident.TIMELINE[level][0]} station record")
     if level in repair.SOURCES:
         source = repair.prepare(level)
-        print(f"\n  Edit {source} in your editor. Leave repairs/ unchanged.")
+        print()
+        if level in incident.TIMELINE:
+            print(f"  Run check {level} once before editing. Save the first failure.")
+        print(f"  Edit {source} in your editor. Leave repairs/ unchanged.")
         print(f"  check {level}     Compile and run the station tests")
     elif level in incident.FIELDS:
         print(f"  check {level} {incident.FIELDS[level][0]}")

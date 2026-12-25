@@ -27,16 +27,23 @@ at the shell. Inside the console leave off `./ctf`.
 ```
 
 Make a prediction before using the guide. `hint N` gives one of three
-clues. In a repair, `open N` creates your personal file in `work/`.
+clues. In an investigation, replace the names after `check N` with
+your answers in order. In a repair, `open N` creates your file in `work/`.
 Run `check N` once **before** editing. Keep the first failing example,
 change your working copy and run the same check again. The original
 files stay in `repairs/`. Use `note N TEXT` to record your reasoning.
 
 Each successful check adds a finding to `outage`. You can solve the
 records in any order. For a course-length playthrough, try 13, 14, 16,
-12, 15, 11, 17 and 18 in lecture order. For a mystery night, start at
+12, 15, 17, 11 and 18 in lecture order. Try the short-send loop in 17
+before juggling two clients in 11. For a mystery night, start at
 the frozen board in 14 and work outward. No live network connection
 or running station service is needed. Level 18 alone requires Rust.
+
+The [worksheet](WORKSHEET.md) has blank traces for all eight records.
+At the `cedar>` prompt use `guide N` to see the rules for a record.
+Run commands starting with `./outage/` in a second shell in the same
+directory, or type `quit` first. The console remembers your progress.
 
 ### Close the case
 
@@ -65,24 +72,35 @@ shows five chunks from two connections. How many commands did the station
 actually receive? Write what each client has pending after each row before
 you look at the code.
 
-Edit `work/stream.c`. A test driver calls `feed` once per chunk, passing a
-pointer to that client's state. `length` counts bytes. You may read only
+Lecture 17's echo server could send back whatever it just read. Here the
+station must wait for a whole command. The driver replays saved chunks
+without a socket, one call to `feed` per row. It passes a pointer to
+that client's state. `length` counts bytes. You may read only
 those bytes. A chunk can end anywhere, including in the middle of a word.
-The station protocol uses ASCII with no embedded NULs. The byte `\n`
-terminates a command.
+There is no guarantee of a terminator at the end of the chunk. The
+station uses ASCII with no embedded NULs. The byte `\n` ends a command.
 
-- Each stream starts zeroed. Keep one unfinished line per client. Pass
-  each complete line to `emit(client, line)` as a NUL-terminated C string,
-  without the newline. The helper copies it immediately. Empty lines count.
-- Handle **every** complete line in a chunk. Retain any leftover prefix.
-  A client sending `"IN"` followed by `"FO\nGO\nP"` produces `INFO` and
-  `GO`, with `P` still pending.
-- `LIMIT` is 16 payload bytes. An exactly full line is valid. On the
-  seventeenth byte, discard that entire line through its newline. No
-  truncated prefix or suffix should reach `emit`. Continue with the next
-  line, even if it arrives in the same chunk. See `repairs/stream.h`.
-- `disconnect` drops all pending state for that client. Its slot may be
-  reused. Do not flush a partial line when the client goes away.
+Read the three fields in `repairs/stream.h`. Each stream starts zeroed.
+`client->used` counts payload bytes in this client's `pending` array.
+Its extra slot is for the C string terminator `\0`. In the test output,
+`A[]` means A emitted an empty command. Silence means no call to `emit`.
+
+Edit `work/stream.c` in three passes. The check stops after the first
+group with failures. Rerun it after each change.
+
+1. **Lines.** Try `"IN"` followed by `"FO\nGO\nP"`. The first call should
+   be silent. The next should emit `INFO` and `GO`, with `P` still pending.
+   Pass every complete line, even an empty one, to `emit(client, line)`
+   as a NUL-terminated string without the newline. It copies immediately.
+2. **Clients.** Follow one column of your trace while the other client
+   sends. What must survive between calls? On `disconnect` forget the
+   departing client's partial line without emitting it. Its slot can be reused.
+3. **Limits.** Imagine a limit of three. After `ABC`, a newline would
+   finish a valid command. A fourth payload byte spoils the whole line.
+   If the next chunk is `"Dmore\nOK\n"`, only `OK` should reach the station.
+   The real `LIMIT` is 16. The last field, `discard`, is a boolean
+   (`true` or `false`). Use it to remember a spoiled line across chunks
+   until its newline. What if the client disconnects before then?
 
 **Check** · `./ctf check 11`
 
@@ -104,15 +122,26 @@ only the read end. The probe needs only the write end until the driver
 finishes its report. The auditor uses a separate control channel and needs
 no report descriptors after setup. Preserve these roles.
 
-`dup(fd)` creates another descriptor referring to the same open file
-description. Closing either descriptor leaves the other valid. Use
-`close` on the unused report descriptors in the appropriate setup function.
-The numbers can change between runs. The argument names are stable.
+Recall the two processes in Lecture 15's `fdPipe.c`. Each child gets
+its own copy of the relay's descriptor table. Cross out a descriptor
+only in the process that closes it. In C, `(void)input;` just tells
+the compiler the parameter is deliberately unused. It leaves it open.
 
-For this exercise, the driver checks whether a read would block, then
-releases the auditor so you can try again. In the incident, the auditor
-had to wait for the relay's status. Both the report and a real EOF must
-arrive before that status can be sent.
+One extra operation matters here. If `dup(7)` returns 9, then 7 and 9
+refer to the same pipe end in that process. Closing 7 leaves 9 valid.
+Add the duplicate to your sketch, then follow each `close`. An empty
+pipe with a writer still open makes a blocking read wait. With every
+writer closed, a read of that empty pipe returns zero (EOF).
+
+Use the parameter names in your repair. The driver reserves an extra
+descriptor in the second trial, so the numbers change. Save both
+original traces before editing. Which process still has a way to write?
+
+You can ignore `poll` and `socketpair` in the driver. They let it
+check whether a read would block and then release the auditor so you
+can try again. In the incident, the auditor had to wait for the relay's
+status. Both the report and a real EOF must arrive before that status
+can be sent.
 
 **Check** · `./ctf check 12`
 
@@ -133,6 +162,11 @@ Use the log in `outage/claims.txt`. Make a tally for each numbered bin.
 A range such as 02–04 covers three bins. A CLAIM records an intention.
 Only DONE establishes completion. Keep repeated completions in the total.
 
+Try a smaller manifest first. For bins 0–3, suppose DONE covers 0–1
+and then 1–2. Your tallies would be `1 2 1 0`. Their sum is four, but
+only three bins have a mark. For the real log use the same method.
+Read "first" in the check as lowest bin number, regardless of tick.
+
 Submit four decimal numbers in order. Give the total number of individual
 bin inspections, the number of distinct bins inspected, the **lowest bin
 number** inspected more than once and the lowest bin number never inspected.
@@ -140,7 +174,8 @@ number** inspected more than once and the lowest bin number never inspected.
 **Check** · `./ctf check 13 total distinct first_repeat first_gap`
 
 **Explain** · Cite the two crews and completion ticks for the conflicting
-range. Sketch a post-join test that would catch this failure in Assignment 3.
+range. In Assignment 3 each array element starts at zero and should be
+incremented once. What would you check after joining all the workers?
 Can this log by itself establish which source line caused the bad claims?
 
 ## 14 · Everybody Is Waiting
@@ -156,6 +191,12 @@ Read `outage/waits.txt`. Each pair of rows describes one instant. Draw an
 arrow from a blocked worker to the worker who must release its requested
 mutex. A condition waiter releases the associated mutex while sleeping.
 A running worker can finish its current operation. Locks never expire.
+
+Try reading one row aloud. If Ada holds X and waits for Y, which Ben
+holds, draw Ada → Ben and label the arrow Y. Can Ben finish and let go?
+Start a fresh drawing for each sample. As in Lecture 12's dining
+philosophers, you need a reason why progress is impossible. Two identical
+heartbeat readings alone could just mean a slow worker.
 
 Find the **first** sample proving that neither worker can make progress.
 Submit the sample letter, the mutex the packer **needs**, the mutex the
@@ -195,6 +236,14 @@ when your terminal captures output. This is an observation of the course
 Linux/glibc environment. In production, flush pending output before a fork
 when both processes will use the stream.
 
+In the code, `setvbuf` just selects the buffering rule. A newline sends
+the line in line mode. In full mode this short message fits in memory
+until a flush or normal exit. Draw a box for pending bytes just before
+`fork`. As in Lecture 8, the child continues with a return value of zero.
+The parent's `waitpid` puts its final message after the child's exit.
+Count only lines containing ALARM. What changes between full and flush
+if you leave the alarm call itself alone?
+
 For the last field, predict a variation. Imagine **both** processes fork
 once more before either prints anything else. All forks succeed. Each
 resulting process exits normally with its own copy of the original
@@ -213,14 +262,17 @@ Someone blamed the outage on a change to scan order. Use the tiny cache
 described in `outage/scan.txt` to separate a plausible performance problem
 from evidence of a permanent stop.
 
-Draw four empty slots numbered 0–3. A block holds two consecutive integers.
+Lecture 13 used two sets. Here draw **four** empty slots numbered 0–3.
+A block still holds two consecutive integers.
 For integer index i, the block number is i divided by two, rounded down.
 Block b can use only set b modulo four. If that set already contains b,
 count a hit. Otherwise count a miss and install b. Replacing a different
-resident block is an eviction. Filling an empty set is a cold miss.
+resident block is an eviction. Filling an empty set is a miss too.
 
 For example, in the sequence 2, 3, 10, the first two references share block
 1 in set 1. The third asks for block 5 in that same set and evicts block 1.
+For this little example you would record two misses and index 10 for
+the eviction, even though it was the third access and used set 1.
 Now work each supplied trace from an empty cache. Submit three miss counts,
 then the **integer index being accessed** when the column trace first
 evicts a resident block.
@@ -251,16 +303,25 @@ Request the whole remaining suffix each time. The block can contain zeros.
 Use the supplied length. Use `ssize_t` for the helper result so a negative
 return stays negative.
 
-| Result | Required behavior |
-|---|---|
-| Positive | That many bytes were accepted. Advance exactly that far. |
-| -1 and errno equals EINTR | The call was interrupted. Retry the same suffix. |
-| -1 for any other reason | Stop and return -1. |
-| 0 with data left | Stop and return -1. Do not spin. |
+Recall `writeAll` in Lecture 15's `fdCat.c`. Try a six-byte report on
+paper. If the first call accepts two, the next request starts at byte
+offset 2 and asks for four. With an `unsigned char *`, adding one to
+the pointer advances one byte. Before each call, bytes accepted plus
+bytes remaining should equal the original length.
+
+First get the short report through. Then use the rehearsal in the
+evidence to trace the interruptions. For each call follow these rules.
+
+- A positive result counts bytes accepted. Advance exactly that far.
+- Only inspect `errno` when the result is -1. If `errno == EINTR`, the
+  call was interrupted before sending bytes. Retry the same suffix.
+- Any other error (including `EPIPE`, the peer going away) means return -1.
+- Zero with bytes left means return -1. Retrying could loop forever.
 
 Return 0 after all bytes have been accepted. A zero-length block needs
-no call. The harness supplies short transfers, interruptions, a vanished
-peer and a zero-progress case. The helper never requires a real socket.
+no call. The driver may stop at a bad request. Fix that call and rerun.
+The simulated helper handles the transport, so no socket setup or
+signal handling is required.
 
 **Check** · `./ctf check 17`
 
@@ -277,6 +338,22 @@ to survive reuse of the scratch string. Run `./ctf check 18` for the
 compiler's first report. Work through `work/dispatch.rs` one function
 at a time. Use Rust 2021 or later. No Cargo packages are needed.
 
+Look for the lines marked in `dispatch.rs`. Read the first error and
+its notes, make one change and check again. Seeing the next error move
+to another function is progress. Once the file compiles, the driver
+checks the returned types and values.
+
+Bring three ideas from Lecture 21's move, borrow and slice examples.
+
+- A `String` owns its bytes. `as_str()` lends a view (`&str`).
+  Passing `&mut String` lets the function change a string the caller owns.
+- `len()` gives a byte count, a `usize` you can copy. For example,
+  `"Δ".len()` is 2 in UTF-8. `push_str` appends text and may move the bytes.
+- `format!` makes a fresh `String`. The type after `->` must match the
+  value returned by the final expression, written without a semicolon.
+
+Use those ideas to meet the desk's three requirements.
+
 1. `archive` takes ownership of a String. Return that String and its original
    length **in bytes**. Use the original allocation. Which line moves it?
 2. `stamp` takes a mutable reference. Append exactly one space followed
@@ -287,11 +364,12 @@ at a time. Use Rust 2021 or later. No Cargo packages are needed.
    `Cedar/` followed by the route. Update the declared return type as well
    as the expression. The driver drops its input before using the tag.
 
-Keep all three functions public. Use safe Rust. Avoid cloning to work
-around a move. See the example record for the exact formatting.
+Keep all three functions public. Use safe Rust. If the compiler suggests
+`clone()`, remember that it creates a separate allocation. Solve the move
+without a clone. See the example record for the exact formatting.
 
 **Check** · `./ctf check 18`
 
-**Explain** · Describe the three lifetime problems. Compare the final
-tag's owner with the caller of the earlier C label routine. Which of the
-night's symptoms could a compiler error in this later port have caused?
+**Explain** · For each repair, mark the move or the last use of a borrow.
+Who owns the returned tag? Compare with a C function returning a pointer
+to a local array. Could this port have caused any of the night's symptoms?

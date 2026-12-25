@@ -17,9 +17,15 @@ static size_t used, step;
 static int stopped;
 
 ssize_t station_send(const unsigned char *data, size_t count) {
-    if (stopped || used >= plan->length || step >= 8 || !count || count != plan->length - used) {
-        fprintf(stderr, "%s | unexpected call after %zu bytes, requested %zu\n",
-                plan->name, used, count);
+    if (stopped || used >= plan->length || step >= 8) {
+        fprintf(stderr, "%s | %s. No further call is needed.\n", plan->name,
+                stopped ? "The previous call failed or made zero progress" :
+                plan->length == 0 ? "The block starts empty" : "The block is complete");
+        exit(1);
+    }
+    if (count != plan->length - used) {
+        fprintf(stderr, "%s | after %zu bytes, expected a request for %zu, got %zu\n",
+                plan->name, used, plan->length - used, count);
         exit(1);
     }
     if (data != report + used) {
@@ -39,6 +45,8 @@ ssize_t station_send(const unsigned char *data, size_t count) {
 }
 
 int main(void) {
+    /* Keep earlier results in order if a later request stops the run. */
+    setvbuf(stdout, NULL, _IONBF, 0);
     const struct scenario cases[] = {
         {"03:17 report", 100, {37, 63}, 0, 100},
         {"interrupted twice", 12, {-EINTR, 3, -EINTR, 2, 7}, 0, 12},
@@ -54,10 +62,26 @@ int main(void) {
         plan = &cases[i];
         used = step = stopped = 0;
         int result = transmit(report, plan->length);
+        if (result == plan->expected && used == plan->delivered &&
+            (plan->expected == 0 || stopped) &&
+            !memcmp(received, report, used)) {
+            printf("%s | passed\n", plan->name);
+            continue;
+        }
+        failed = 1;
+        if (plan->expected == -1 && !stopped && used == plan->delivered) {
+            printf("%s | only %zu of %zu bytes sent. Try the remaining bytes to observe the failure.\n",
+                   plan->name, used, plan->length);
+            continue;
+        }
         printf("%s | expected %zu bytes and status %d, got %zu and %d\n",
                plan->name, plan->delivered, plan->expected, used, result);
-        failed |= result != plan->expected || used != plan->delivered
-                  || memcmp(received, report, used);
+        if (step && plan->steps[step - 1] == -EINTR)
+            puts("  Interrupted. How many bytes did this call accept?");
+        else if (used < plan->length && !stopped)
+            printf("  %zu bytes remain. Where should the next call start?\n", plan->length - used);
+        else if (stopped)
+            puts("  An earlier success cannot complete a failed report.");
     }
     if (failed)
         return 1;
