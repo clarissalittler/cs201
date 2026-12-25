@@ -1,7 +1,7 @@
-# Running the CS201 assembly CTF
+# Running Cedar Station in CS201
 
 Use [README.md](README.md) as the student guide and [WORKSHEET.md](WORKSHEET.md)
-as a capture log. [PLAN.md](PLAN.md) has the revised lecture alignment.
+as a capture log. [REPAIRS.md](REPAIRS.md) covers the three repair tasks. [PLAN.md](PLAN.md) has the revised lecture alignment.
 
 ## Prepare a section
 
@@ -21,32 +21,69 @@ make handout
 
 - `make test` checks all 256 gate inputs, malformed submissions, correct and
   incorrect answers for every level, the two label boundaries, ELF stripping,
-  the stack protector, dynamic relocations and page permissions.
-- `make test-gdb` runs the student breakpoints for Levels 0–4. It needs a host
+  the stack protector, dynamic relocations and page permissions. It also
+  extracts a fresh handout to test saved sessions, exports, all three
+  broken starters, partial fixes, corrected programs and changed source.
+- `make test-gdb` runs the student breakpoints for Levels 0–4 and 8. It needs a host
   that permits GDB to trace processes it starts. Run this on the teaching
   machine before scheduling the lab.
 - `make key` runs the checks and prints the expected commands and flags for
-  **this build**. Keep the output with the corresponding archive. Compiler
-  and linker changes can alter offsets and instruction bytes.
+  **this build** for Levels 0–7, then prints one tested patch for each
+  repair. Other correct edits can earn different flags. Keep the output
+  with the corresponding archive. Compiler and linker changes can alter
+  offsets and instruction bytes.
 - `make handout` writes `cs201-ctf.tar.gz`. The archive contains the binaries,
   source for reading alongside them except the stripped puzzle, the checker,
-  debugger settings, student guide and worksheet. It omits the build files,
-  configuration, tests, key and instructor notes.
+  console, debugger settings, student guides, worksheet, repair starters
+  and student test drivers. It omits the build files, configuration,
+  instructor tests, key, local saves and working copies.
 
 Students can unpack the archive into a fresh directory with
 
 ```sh
 tar xzf cs201-ctf.tar.gz
 cd cs201-ctf
-./check.py
+./ctf
 ```
 
 This is open-book practice. The checker runs locally and students can read
-it. Its flags are deterministic receipts for a tuple of observations.
+it. Flags reflect the submitted observations or the tested repair source.
 They are easy to share. Use the trace and explanation to assess understanding.
 No scores, names or submissions leave the machine through the checker.
 
-## Change the Part A puzzles
+## Running a repair lab
+
+Students need GCC, GNU binutils and pthreads for repairs, including when
+using the prebuilt archive. Give each student a writable extraction. With
+an interactive console open, use a second terminal for the editor and GDB,
+or quit the console and use shell commands like `./ctf check 8`.
+
+1. Ask pairs to predict the first test outcome before opening the editor.
+2. Have one partner trace, the other edit, then swap for the next level.
+   Keep a failing trace and the smallest change that explains the new result.
+3. Accept `./ctf export cedar-log.md` with the repaired source files or
+   use the worksheet. The export includes explanations entered with
+   `note`. It omits hint counts and source files. A flag alone doesn't
+   establish that the student understands the repair.
+
+The tester compiles and runs the student's own local code. It does not
+isolate arbitrary submissions. Use it for individual practice. A five-second
+run limit catches common hangs. `make clean` preserves `work/` and
+`.cedar/`. Keep a separate extraction per term because the saved
+investigation flags belong to the build where they were earned.
+
+| Level | When and how long | Teaching point | What the tests exercise |
+|---|---|---|---|
+| 8 · The broken accountant | After [Lecture 6](../fall2026/lecture6/Agenda.org), 15–20 min | Preserve a live argument across a call. Relate this to `fun1.s` and `fun2.s`. | Variable rates and fees, call count, stack alignment and callee-saved registers |
+| 9 · The vanishing delivery | After [Lecture 11](../fall2026/lecture11/Agenda.org), 15–20 min | The starter protects individual accesses but loses an update. Have students explain the gap between critical sections. | Two real pthreads wait after their first unlock. The starter always loses a delivery, though either worker may finish last. |
+| 10 · The missing labels | After [Lecture 19](../fall2026/lecture19/Agenda.org), 15–25 min | Follow ownership through normal destruction and partial construction. | GNU ld wrappers count live blocks, simulate both allocation failures and check ownership order. No Valgrind installation is needed. |
+
+The repair helpers are supplied infrastructure. Students edit only
+`work/invoice.s`, `work/counter.c` and `work/label.c`. Understanding
+barriers, linker wrapping and the assembly register test harness is
+outside the required explanation. These time estimates await classroom use.
+
+## Change the first four puzzles
 
 Create an untracked `local_config.h` here with any subset of these overrides.
 Use plain integer literals and a short ASCII station name. Run the full build

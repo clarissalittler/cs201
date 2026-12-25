@@ -121,3 +121,45 @@ them with the ELF flags.
 
 Which samples can the program write to? Can it execute instructions
 from any of those same pages?
+
+## 8 · The broken accountant
+
+Flag ________   Edited file ________
+
+| First bill | %rdi | %rsi | %rax | Where can you recover the fee? |
+|---|---|---|---|---|
+| Before calling rate | | | | |
+| After returning from rate | | | | |
+
+Show the expected total, the starter's total and the result after your
+repair. Which calling convention rule explains the discrepancy?
+
+## 9 · The vanishing delivery
+
+Flag ________   Edited file ________
+
+List the operations in time order, one operation per row. Label the
+first release by each worker.
+
+| Step | Worker bringing 3 | Worker bringing 7 | Shared total |
+|---|---|---|---|
+| Start | | | 10 |
+| 1 | | | |
+| 2 | | | |
+| 3 | | | |
+| 4 | | | |
+
+Mark the critical section in your repair. Why does either order work now?
+
+## 10 · The missing labels
+
+Flag ________   Edited file ________
+
+| Case | Allocations that succeeded | Who releases each? | Live blocks after cleanup |
+|---|---|---|---|
+| Create and drop | | | |
+| First allocation fails | | | |
+| Second allocation fails | | | |
+
+Which pointer is borrowed? Explain how the original code could print
+the right label and still leak memory.

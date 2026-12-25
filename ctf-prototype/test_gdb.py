@@ -6,7 +6,7 @@ import tempfile
 
 
 def trace(binary, *commands):
-    cmd = ["gdb", "-nx", "-batch", "-x", ".gdbinit", "./" + binary]
+    cmd = ["gdb", "-nx", "-batch", "-x", ".gdbinit", str(Path(binary))]
     for command in commands:
         cmd.extend(["-ex", command])
     result = subprocess.run(cmd, env=dict(os.environ, DEBUGINFOD_URLS=""),
@@ -41,3 +41,14 @@ trace("level4_stack_layout", "break display", "run", "up", "info registers rbp r
       "p &item.name", "p &item.route", "p sizeof item.name",
       "p/d (long)&item.name - (long)$rbp", "disassemble pack",
       'printf "verified=%d", item.route == 201 && (long)&item.name < (long)$rbp')
+
+# The optional repair walkthrough starts on the original broken invoice.
+with tempfile.TemporaryDirectory() as directory:
+    bill = str(Path(directory) / "bill")
+    subprocess.run(["gcc", "-g", "repairs/invoice.s", "repairs/rate.s",
+                    "repairs/registers.s", "repairs/invoice_test.c", "-o", bill],
+                   check=True)
+    trace(bill, "break *invoice", "run", "display/i $pc", "stepi 3",
+          "info registers rdi rsi rax", "set $fee = $rsi", "nexti",
+          "info registers rdi rsi rax",
+          'printf "verified=%d", $fee == 7 && $rsi == 3 && $rax == 12')

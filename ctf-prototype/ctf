@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Cedar Station. Run interactively or pass the same commands at the shell."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from textwrap import fill
+
+import check
+import repair
+from missions import MISSIONS
+
+ROOT = Path(__file__).resolve().parent
+LEVEL_IDS = {value for n in range(len(MISSIONS)) for value in (str(n), f"{n:02}")}
+SAVE = ROOT / ".cedar" / "progress.json"
+COLOR = sys.stdout.isatty() and os.environ.get("TERM") != "dumb" and "NO_COLOR" not in os.environ
+HELP = """  open N             Read a dispatch and prepare any repair file
+  guide N            Read the full walkthrough
+  hint N [1-3]       Reveal the next hint or review a numbered hint
+  check N [answers]  Submit observations or compile and test your repair
+  note N [text]      Append a line of evidence, or read your notes
+  progress           Show the station board
+  export [file.md]   Print a Markdown log or create a new file
+  help  /  quit      Show commands or leave the console"""
+
+
+def accent(text, color=36):
+    return f"\033[1;{color}m{text}\033[0m" if COLOR else text
+
+
+def load():
+    if not SAVE.exists():
+        return {}
+    try:
+        state = json.loads(SAVE.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise ValueError
+        for key, row in state.items():
+            if (key not in map(str, range(len(MISSIONS))) or not isinstance(row, dict)
+                    or type(row.get("hint", 0)) is not int
+                    or row.get("hint", 0) not in range(4)
+                    or not isinstance(row.get("flag", ""), str)
+                    or not isinstance(row.get("notes", []), list)
+                    or not all(isinstance(n, str) for n in row.get("notes", []))):
+                raise ValueError
+        return state
+    except ValueError:
+        raise RuntimeError(f"Unreadable progress in {SAVE}. Preserve that file before restoring a backup.")
+
+
+def update(level, **fields):
+    # Two terminals can share this directory. Merge just this action under a lock.
+    SAVE.parent.mkdir(mode=0o700, exist_ok=True)
+    with (SAVE.parent / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = load()
+        row = state.setdefault(str(level), {})
+        if "note" in fields:
+            row.setdefault("notes", []).append(fields.pop("note"))
+        if "hint" in fields:
+            fields["hint"] = max(row.get("hint", 0), fields["hint"])
+        row.update(fields)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=SAVE.parent, delete=False) as tmp:
+            json.dump(state, tmp, indent=2)
+        os.replace(tmp.name, SAVE)
+
+
+def current(level, row):
+    if not row.get("flag"):
+        return False
+    if level in repair.SOURCES:
+        revision = repair.revision(level)
+        return revision is not None and row["flag"].endswith("_" + revision + "}")
+    return True
+
+
+def board(state):
+    done = 0
+    print(accent("\n  C E D A R   S T A T I O N") + "    /    CS201 recovery console")
+    groups = {0: "ASSEMBLY", 4: "MEMORY", 5: "ELF AND LINKING", 8: "REPAIR SHOP"}
+    for level, mission in enumerate(MISSIONS):
+        if level in groups:
+            print(accent(f"\n  {groups[level]}"))
+        row = state.get(str(level), {})
+        solved = current(level, row)
+        done += solved
+        mark = accent("[x]", 32) if solved else "[ ]"
+        status = "recheck edits" if row.get("flag") and not solved else ""
+        hints = row.get("hint", 0)
+        print(f"  {mark}  {level:02}  {mission.title:34} L{mission.lecture:<2}  "
+              f"{status or (f'hints {hints}/3' if hints else '')}".rstrip())
+    print(f"\n  [{'#' * done}{'.' * (len(MISSIONS) - done)}]  {done}/{len(MISSIONS)} recovered")
+    print("  open   guide   hint   check   note   progress   export   help   quit\n")
+
+
+def brief(level, row):
+    mission = MISSIONS[level]
+    print(accent(f"\n  {level:02}  {mission.title}   /   after Lecture {mission.lecture}"))
+    print(fill(mission.task, 74))
+    if level in repair.SOURCES:
+        source = repair.prepare(level)
+        print(f"\n  Edit {source} in your editor. Leave repairs/ unchanged.")
+        print(f"  check {level}     Compile and run the station tests")
+    else:
+        name, fields, *_ = check.LEVELS[level]
+        print(f"\n  Program  ./{name}")
+        print(f"  check {level} {fields}")
+    print(f"  guide {level}     Walkthrough and commands")
+    print(f"  hint {level}      Hints used {row.get('hint', 0)}/3")
+    print("\n" + fill("Explain  " + mission.evidence, 74))
+    if row.get("flag"):
+        print(row["flag"] if current(level, row) else "Source changed. Check again to confirm the repair.")
+
+
+def guide(level):
+    filename = "REPAIRS.md" if level in repair.SOURCES else "README.md"
+    sections = (ROOT / filename).read_text(encoding="utf-8").split("\n## ")
+    section = next(block for block in sections if block.startswith(f"{level} · "))
+    print(re.sub(r"^```\w*\n", "", section, flags=re.M).replace("`", "").replace("**", ""))
+
+
+def export(state, args):
+    lines = ["# Cedar Station · CS201 capture log", ""]
+    for level, mission in enumerate(MISSIONS):
+        row = state.get(str(level), {})
+        if not row:
+            continue
+        flag = row.get("flag", "In progress")
+        if row.get("flag") and not current(level, row):
+            flag = "Source changed or missing. Recheck this repair."
+        lines.extend([f"## {level} · {mission.title}", "", flag, "", mission.evidence, ""])
+        lines.extend(row.get("notes") or ["_Add your evidence here._"])
+        lines.append("")
+    content = "\n".join(lines)
+    if args:
+        path = Path(args[0])
+        if path.suffix != ".md":
+            raise ValueError("Choose a new filename ending in .md.")
+        with path.open("x", encoding="utf-8") as dest:
+            dest.write(content)
+        print(f"Saved {path}")
+    else:
+        print(content)
+
+
+def execute(words):
+    if words[0] == "./ctf":
+        words = words[1:] or ["progress"]
+    command, *args = words
+    if command in ("help", "-h", "--help"):
+        print(HELP)
+        return 0
+    state = load()
+    if command == "progress" and not args:
+        board(state)
+        return 0
+    if command == "export" and len(args) <= 1:
+        export(state, args)
+        return 0
+    if command not in ("open", "guide", "note", "hint", "check"):
+        raise ValueError("Use help to see the available commands.")
+    if not args or args[0] not in LEVEL_IDS:
+        raise ValueError(f"Choose a level from 0 to {len(MISSIONS)-1}. Example: {command} 2")
+    level = int(args.pop(0))
+    row = state.get(str(level), {})
+    if command in ("open", "guide") and args:
+        raise ValueError(f"Usage: {command} N")
+    if command == "open":
+        brief(level, row)
+    elif command == "guide":
+        guide(level)
+    elif command == "note":
+        if args:
+            update(level, note=" ".join(args))
+            print("Evidence saved.")
+        else:
+            print("\n".join(row.get("notes", [])) or f"Add evidence with note {level} TEXT")
+    elif command == "hint":
+        if args and args not in (["1"], ["2"], ["3"]):
+            raise ValueError("Use hint N or hint N 1, 2 or 3.")
+        step = int(args[0]) if args else min(row.get("hint", 0) + 1, 3)
+        update(level, hint=step)
+        print(accent(f"Hint {step}/3") + "\n" + fill(MISSIONS[level].hints[step-1], 74))
+    else:
+        if level in repair.SOURCES:
+            if args:
+                raise ValueError(f"Use check {level} with no answers. The tests read your edited file.")
+            flag = repair.test(level)
+            if not flag:
+                return 1
+        else:
+            fields = check.LEVELS[level][1]
+            if len(args) != len(fields.split()):
+                raise ValueError(f"Usage: check {level} {fields}")
+            flags = []
+            status = check.main([str(level), *args], capture=flags.append)
+            if status:
+                return status
+            flag = flags[0]
+        update(level, flag=flag)
+        print(accent("Captured " + flag, 32))
+        print(fill(f"Save evidence with note {level} TEXT. " + MISSIONS[level].evidence, 74))
+    return 0
+
+
+def dispatch(words):
+    try:
+        return execute(words)
+    except (ValueError, RuntimeError, OSError, OverflowError, subprocess.SubprocessError) as error:
+        print(f"Cedar Station: {error}", file=sys.stderr)
+    except (IndexError, StopIteration, TypeError):
+        print("Check that the guide, tools and binaries match this build.", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    if sys.argv[1:]:
+        sys.exit(dispatch(sys.argv[1:]))
+    dispatch(["progress"])
+    while True:
+        try:
+            line = input(accent("cedar> ")).strip()
+            if line in ("quit", "exit", "q"):
+                break
+            if line:
+                dispatch(line.split())
+        except (KeyboardInterrupt, EOFError):
+            print()
+            break

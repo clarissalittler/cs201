@@ -2,7 +2,7 @@
 
 The [student guide](README.md), [capture log](WORKSHEET.md) and [instructor notes](INSTRUCTOR.md) implement this plan.
 
-This document outlines a progressive 8-level exercise series aligned with the Fall 2026 schedule, covering x86-64 GAS (AT&T syntax), Linux syscalls, stack frames, ELF internals, dynamic linking, and virtual memory permissions.
+This document outlines a series of eight investigations and three repair exercises aligned with the Fall 2026 schedule, covering x86-64 GAS (AT&T syntax), Linux syscalls, stack frames, ELF internals, dynamic linking, and virtual memory permissions.
 
 ## 1. Course Placement & Pacing
 
@@ -63,6 +63,20 @@ This document outlines a progressive 8-level exercise series aligned with the Fa
   * *Student deliverable:* Table comparing four section samples and a separate stack address with the live mapping permissions and ELF flags.
 
 ---
+
+### Repair shop · independent practice
+
+The [Cedar Station console](README.md) pairs each investigation and repair
+with three optional hints, local progress and an exportable capture log.
+Repair numbers preserve the original investigation sequence. They can be
+assigned much earlier than the capstone. Each [repair](REPAIRS.md) asks for
+a trace of the failure, a working edit and an explanation.
+
+| Level | Earliest placement | Transfer to coursework |
+|---|---|---|
+| 8 · The broken accountant | Lecture 6 | Saving a live argument during an Assignment 2 procedure call |
+| 9 · The vanishing delivery | Lecture 11 | Defining the full critical section for shared state in Assignment 3 |
+| 10 · The missing labels | Lecture 19 | Tracking heap ownership through normal and error paths in the server project |
 
 ## 3. Authoring & Maintenance Workflow
 

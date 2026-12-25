@@ -10,3 +10,6 @@
 /cs201-ctf.tar.gz
 /__pycache__/
 /sample.bin
+/work/
+/.cedar/
+/cedar-log.md

@@ -1,18 +1,22 @@
-# CS201 · Capture the Flag
+# Cedar Station · CS201 capture the flag
 
 A station sends one line and exits. The debugger shows a much larger exit
 status than the shell does. Where did the rest of the number go?
 
-That's the first of eight puzzles. Start with whichever level your instructor
-assigned. Each one stands alone. Record your flag and the **Explain** item
-in [WORKSHEET.md](WORKSHEET.md). The **Try it** questions are optional.
+That's the first of eight investigations. Three more challenges in the
+[repair shop](REPAIRS.md) ask you to fix code at the station. Start anywhere
+your instructor assigns. Keep a flag and a short **Explain** response for
+each level. The **Try it** questions are optional.
 
 | When you're ready | Levels | What you'll use |
 |---|---|---|
 | After Lecture 4 | 0 | `hello.s`, `firstfixed.s`, registers |
 | After Lecture 5 | 1 | Comparisons, loops and Lecture 2's bit operations |
+| After Lecture 6 | 8 | Repair an assembly procedure call |
 | After Lecture 7 | 2–4 | Array addresses, fields, function calls and local storage |
+| After Lecture 11 | 9 | Repair a shared inventory counter |
 | After Lecture 18 | 5–7 | ELF, dynamic linking and Lecture 14's page permissions |
+| After Lecture 19 | 10 | Repair C ownership and cleanup |
 
 ## Getting started
 
@@ -21,14 +25,47 @@ GNU binutils, `xxd` and access to `/proc/self/maps`. The archive contains
 built programs. If you're working from the source repository, run `make` in
 `ctf-prototype` first with GCC and GNU Make.
 
-**At the shell**, in the directory with this README, run `./check.py` to see
-all the puzzles. Run `./check.py 0` to see the fields for Level 0. In each
-**Check** line below, replace the field names with your observations, in
-order. For example, if a different puzzle asked for a count of 6, a full
-status of 258 and a shell status of 2, you'd type `./check.py 0 6 0x102 2`.
-That example won't earn a flag here. Numbers can be decimal or hexadecimal
-with a `0x` prefix. The checker runs locally and points to one field to revisit at a time.
-You have unlimited retries. Save each flag yourself.
+### Using the console
+
+Start with `./ctf` at the shell. At the `cedar>` prompt, try these
+commands one at a time.
+
+```text
+open 0
+guide 0
+hint 0
+progress
+quit
+```
+
+The same commands work directly from the shell, for example
+`./ctf hint 0`. Use the shell for GDB, your editor and running the level
+programs. Inside the console, omit the leading `./ctf` from check commands.
+
+| Console command | What to expect |
+|---|---|
+| `open 8` | Prepare `work/invoice.s` on first use. Keep your edits on later visits. |
+| `guide 8` | Read the contract, suggested trace and explanation prompt. |
+| `hint 8` | Reveal one of three hints, from a question to a concrete strategy. No penalty. Use `hint 8 1` to reread the first. |
+| `check 8` | Build and test your working copy. The starter should fail. Repairs require GCC and GNU ld. |
+| `note 8 I traced the first order.` | Append one line of evidence. Use `note 8` to read your notes. |
+| `export cedar-log.md` | Create a new Markdown file with your flags, explanation prompts and notes. Use `export` alone to preview. |
+
+Use a personal, writable copy of the station. Your hints, notes and flags
+are saved locally in `.cedar/progress.json`. Keep that directory and
+`work/` if you move the lab. Editing a completed repair marks it for a
+recheck. An export leaves your source files in `work/`. Include your
+repaired files with your log if assigned. You can also use
+[WORKSHEET.md](WORKSHEET.md) for diagrams and traces.
+
+### Submitting observations for Levels 0–7
+
+Replace the field names on each **Check** line with your values in order.
+For example, if a different puzzle asked for a count of 6, a full status of
+258 and a shell status of 2, you'd type `./ctf check 0 6 0x102 2` at the
+shell. That example won't earn a flag here. Use decimal or hex with a
+`0x` prefix. Retry as often as you like. The original `./check.py`
+also works as a standalone checker for these eight levels without saving.
 
 **In GDB**, type one line at a time at the `(gdb)` prompt. The supplied
 `.gdbinit` selects the AT&T syntax used in class. Answer **n** if asked to
@@ -85,7 +122,7 @@ read two bytes at that address and filled the higher bits with zeros.
 On this machine, bytes `34 12` in increasing address order would give
 `0x1234`. Which of your two bytes did the shell keep?
 
-**Check** · `./check.py 0 count full_status shell_status`
+**Check** · `./ctf check 0 count full_status shell_status`
 
 **Explain** · Record the meaningful registers at both stops. Use your two
 bytes to explain the difference between the exit argument and `$?`.
@@ -119,7 +156,7 @@ the accumulator is wide enough to keep all the shifted bits. Use the
 constants from your disassembly for the real loop. GDB can do arithmetic
 for you with `p/x (9 ^ 5) >> 1`.
 
-**Check** · `./check.py 1 byte signed_value`
+**Check** · `./ctf check 1 byte signed_value`
 
 **Explain** · Show the allowed interval and the accumulator after each
 round. Why can the same byte pass both kinds of comparison?
@@ -155,7 +192,7 @@ For example, `2(%rbx,%rcx,8)` with index 1 is at offset
 displacement**. Predict the value from the four bytes, least significant
 byte first. Then type `stepi 3` and `p/x $edx` to check.
 
-**Check** · `./check.py 2 offset reading`
+**Check** · `./ctf check 2 offset reading`
 
 **Explain** · Sketch one record with byte positions, mark padding and
 show how the address and four bytes give your answer.
@@ -218,7 +255,7 @@ submit. `leave` restores the caller's frame pointer and `ret` resumes the
 caller. You can stop before the C helper checks its arguments. If you continue past the last multiply,
 the helper prints a reminder because you ran without command-line arguments.
 
-**Check** · `./check.py 3 frame_distance product`
+**Check** · `./ctf check 3 frame_distance product`
 
 **Explain** · Label both frames and show one multiply. Why use the saved
 value instead of trusting `%rdi` after a call?
@@ -253,7 +290,7 @@ your prediction with that many ASCII letters, then one more, as the
 argument in place of `Cedar`. The program rejects oversized labels before
 copying them.
 
-**Check** · `./check.py 4 name_offset route_offset max_length`
+**Check** · `./ctf check 4 name_offset route_offset max_length`
 
 **Explain** · Mark the two fields, saved frame pointer and return address
 on a diagram. Use your two tests to explain the boundary.
@@ -292,7 +329,7 @@ objdump -d -j .text level5_elf_patch
    `OFFSET` with your computed value including `0x`. The first bytes
    should match the jump. Submit just that instruction's bytes.
 
-**Check** · `./check.py 5 address file_offset bytes`
+**Check** · `./ctf check 5 address file_offset bytes`
 
 **Explain** · Show the jump line, the calculation and the matching bytes.
 
@@ -323,7 +360,7 @@ For example, a line containing `binding file ./demo ... to /lib/libdemo.so.1
 ... symbol 'greet'` means that `libdemo.so.1` supplies `greet`. Submit names
 without `@plt`, and the library filename with its version suffix.
 
-**Check** · `./check.py 6 first_call second_call library`
+**Check** · `./ctf check 6 first_call second_call library`
 
 **Explain** · Match each call to its loader line. Which listing tells you
 the actual order of first use?
@@ -359,7 +396,7 @@ The stack has its own mapping. Compare that row with `GNU_STACK`.
 Use section names to connect these views because the program's load
 address can change.
 
-**Check** · `./check.py 7 text rodata data bss stack`
+**Check** · `./ctf check 7 text rodata data bss stack`
 
 **Explain** · Complete the table. Which samples can the program write to?
 Can it fetch instructions from any of those same pages?

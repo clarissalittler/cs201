@@ -160,7 +160,7 @@ HINTS = {
 }
 
 
-def main(argv):
+def main(argv, capture=None):
     if not argv or argv[0] in ("-h", "--help"):
         print("Run ./check.py LEVEL followed by the observations below. See README.md.")
         for i, (name, fields, _, _) in enumerate(LEVELS):
@@ -194,7 +194,11 @@ def main(argv):
         return 1
     # A reproducible souvenir for this set of observations, no account or storage.
     token = zlib.crc32(" ".join(map(str, args)).encode())
-    print(f"Captured CS201{{{name}_{token:08x}}}")
+    flag = f"CS201{{{name}_{token:08x}}}"
+    if capture is None:
+        print(f"Captured {flag}")
+    else:
+        capture(flag)
     return 0
 
 

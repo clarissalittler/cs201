@@ -112,7 +112,7 @@ class Lab(unittest.TestCase):
         with open("README.md", encoding="utf-8") as source:
             guide = source.read()
         for level, (_, fields, *_) in enumerate(LEVELS):
-            self.assertIn(f"`./check.py {level} {fields}`", guide)
+            self.assertIn(f"`./ctf check {level} {fields}`", guide)
         self.assertEqual(guide.count("**Explain** ·"), len(LEVELS))
 
     def test_usage(self):
