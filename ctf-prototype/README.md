@@ -1,12 +1,28 @@
 # Cedar Station · CS201 capture the flag
 
+**New case · [The Great Cedar Station Outage](OUTAGE.md)**
+
+At 03:17 the north depot stopped publishing updates. The dashboard was
+green. The alarm printed twice. Follow shipment 41 across eight records
+to explain the five minutes before someone restarted the depot by hand.
+
+```sh
+./ctf outage
+./ctf open 13
+./ctf evidence 13
+```
+
+There are 19 levels. Play any one on its own. Levels 0–7 are guided
+investigations, 8–10 are [standalone repairs](REPAIRS.md), and 11–18
+make up the outage. Each level has three hints. Keep a flag and a short
+**Explain** response. The **Try it** questions are optional.
+
+### First time in assembly?
+
 A station sends one line and exits. The debugger shows a much larger exit
 status than the shell does. Where did the rest of the number go?
 
-That's the first of eight investigations. Three more challenges in the
-[repair shop](REPAIRS.md) ask you to fix code at the station. Start anywhere
-your instructor assigns. Keep a flag and a short **Explain** response for
-each level. The **Try it** questions are optional.
+Start with `./ctf open 0`.
 
 | When you're ready | Levels | What you'll use |
 |---|---|---|
@@ -14,16 +30,24 @@ each level. The **Try it** questions are optional.
 | After Lecture 5 | 1 | Comparisons, loops and Lecture 2's bit operations |
 | After Lecture 6 | 8 | Repair an assembly procedure call |
 | After Lecture 7 | 2–4 | Array addresses, fields, function calls and local storage |
-| After Lecture 11 | 9 | Repair a shared inventory counter |
+| After Lecture 11 | 9, 13 | Repair a shared counter and audit a shipment |
+| After Lecture 12 | 14 | Diagnose a stalled publication from thread snapshots |
+| After Lecture 13 | 16 | Simulate cache behavior and measure locality |
+| After Lecture 15 | 12 | Investigate pipe EOF across three processes |
+| After Lecture 16 | 15 | Reproduce an alarm with fork and buffered output |
+| After Lecture 17 | 11, 17 | Repair line framing and a partial transfer loop |
 | After Lecture 18 | 5–7 | ELF, dynamic linking and Lecture 14's page permissions |
 | After Lecture 19 | 10 | Repair C ownership and cleanup |
+| After Lecture 21 | 18 | Repair moves and borrows in Rust |
 
 ## Getting started
 
 Use the course x86-64 Linux environment. You'll need glibc, Python 3.8+, GDB,
 GNU binutils, `xxd` and access to `/proc/self/maps`. The archive contains
 built programs. If you're working from the source repository, run `make` in
-`ctf-prototype` first with GCC and GNU Make.
+`ctf-prototype` first with GCC and GNU Make. C and assembly repairs require
+GCC and GNU ld. Only Level 18 needs `rustc` with Rust 2021 support. All
+eight outage tasks run locally. No account or live network is needed.
 
 ### Using the console
 
@@ -44,10 +68,13 @@ programs. Inside the console, omit the leading `./ctf` from check commands.
 
 | Console command | What to expect |
 |---|---|
+| `outage` | Review the incident timeline. Each solved case adds a finding. |
+| `evidence 13` | Inspect the shipment log. Each level from 11 to 18 has a record. |
+| `verdict A B C D` | Use four level numbers to answer the questions in [OUTAGE.md](OUTAGE.md). |
 | `open 8` | Prepare `work/invoice.s` on first use. Keep your edits on later visits. |
 | `guide 8` | Read the contract, suggested trace and explanation prompt. |
 | `hint 8` | Reveal one of three hints, from a question to a concrete strategy. No penalty. Use `hint 8 1` to reread the first. |
-| `check 8` | Build and test your working copy. The starter should fail. Repairs require GCC and GNU ld. |
+| `check 8` | Build and test your working copy. The starter should fail. |
 | `note 8 I traced the first order.` | Append one line of evidence. Use `note 8` to read your notes. |
 | `export cedar-log.md` | Create a new Markdown file with your flags, explanation prompts and notes. Use `export` alone to preview. |
 

@@ -1,0 +1,17 @@
+Shipment 41   /   sampler for the only two publishing workers
+Q protects the queue. L protects the ledger. Both are exclusive mutexes.
+A worker waiting for a mutex retains every mutex listed under holds.
+A worker sleeping on a condition has released Q. No timeouts or outside
+unlockers. The heartbeat counts completed publications.
+At 03:16:59 the recorder switched from normal logging to recount duties.
+The packer continued to build the next published summary.
+
+sample  time      heartbeat  worker     holds  state
+A       03:16:54  210        packer     -      condition: queue nonempty
+A       03:16:54  210        recorder   Q      running: enqueue, then signal
+B       03:16:57  211        packer     Q      waiting for L
+B       03:16:57  211        recorder   L      running: finish entry, release L
+C       03:17:00  212        packer     Q      waiting for L
+C       03:17:00  212        recorder   L      waiting for Q
+D       03:17:02  212        packer     Q      waiting for L
+D       03:17:02  212        recorder   L      waiting for Q

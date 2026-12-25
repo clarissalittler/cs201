@@ -1,0 +1,9 @@
+03:17:08   Restart supervisor   /   fallback relay
+One pipe carries a shipment number. The relay must see EOF before it can
+certify that report and send the auditor a status on another channel.
+The auditor stays alive until that status arrives.
+
+Relay creates report pipe, forks probe, then forks auditor.
+Probe:    keeps write end, writes 41, closes it, exits.
+Auditor:  duplicates report write end during setup. Waits for status.
+Relay:    reads 41, waits for EOF. Supervisor still waiting for certification.

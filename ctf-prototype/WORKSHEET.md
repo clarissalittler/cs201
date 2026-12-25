@@ -163,3 +163,131 @@ Flag ________   Edited file ________
 
 Which pointer is borrowed? Explain how the original code could print
 the right label and still leak memory.
+
+# The Great Cedar Station Outage · Shipment 41
+
+Use `./ctf evidence N` to read each record. Complete only assigned levels.
+For each repair save one failing example, the change and your rerun.
+
+## 11 · Some Assembly Required
+
+Flag ________   File ________
+
+| After receive | Pending A | Pending B | Commands emitted on this step |
+|---|---|---|---|
+| 1 | | | |
+| 2 | | | |
+| 3 | | | |
+| 4 | | | |
+| 5 | | | |
+
+How many recount commands crossed the wire? What would prove acceptance?
+What happens on a disconnect or on the seventeenth payload byte?
+
+## 12 · The Last Message
+
+Flag ________   File ________
+
+| Process | Pipe descriptors after fork | Descriptors after setup | At the attempted EOF read |
+|---|---|---|---|
+| Relay | | | |
+| Probe | | | |
+| Auditor | | | |
+
+Identify the remaining writer in both runs. What is that process waiting
+for? Explain why receiving the last intended byte doesn't suffice.
+
+## 13 · The Missing Shipment
+
+Flag ________
+
+| Bins | 0–2 | 3–5 | 6–8 | 9–11 | 12–14 | 15–17 | 18–20 | 21–23 |
+|---|---|---|---|---|---|---|---|---|
+| DONE ticks | | | | | | | | |
+| Crews | | | | | | | | |
+
+Total inspections ______   Distinct bins ______   First repeat ______   First gap ______
+
+What would an array-wide check catch? What remains unknown about the cause?
+
+## 14 · Everybody Is Waiting
+
+Flag ________
+
+| Sample | Packer needs | Recorder needs | Possible next action or cycle |
+|---|---|---|---|
+| A | | | |
+| B | | | |
+| C | | | |
+| D | | | |
+
+Draw the earliest closed wait cycle. Give one common acquisition order
+and identify the edge it rules out.
+
+## 15 · The Ghost Writer
+
+Flag ________
+
+| Mode | Pending before fork | Copies pending just after fork | Alarm lines eventually printed |
+|---|---|---|---|
+| line | | | |
+| full | | | |
+| flush | | | |
+| full with one more fork in each process | | | |
+
+Which observation would distinguish two independent alarm calls from a
+duplicated output buffer?
+
+## 16 · The Fastest Route
+
+Flag ________
+
+Trace the first four column accesses as index → block → set → hit or miss.
+
+| Order | Model misses | Real checksum | Observed times |
+|---|---|---|---|
+| Rows | | | |
+| Columns | | | |
+| Tiles | | Model only | Model only |
+
+What did the real timing establish? What does the timestamp rule out?
+
+## 17 · Return to Sender
+
+Flag ________   File ________
+
+| Call | Starting offset | Requested length | Result | Next action |
+|---|---|---|---|---|
+| Report, first | | | | |
+| Report, second | | | | |
+
+Extend this table for the interrupted test. What information could the
+desk recover from the original partial report?
+
+## 18 · Borrowed Time
+
+Flag ________   File ________
+
+| Function | First diagnostic in your code | Owner or active borrow | Repair |
+|---|---|---|---|
+| archive | | | |
+| stamp | | | |
+| tag | | | |
+
+Compare the lifetime of the returned tag to a C allocation. When was
+this program written relative to the outage?
+
+## Shift handoff
+
+Before running `verdict`, cite a specific record for each claim.
+
+| Question | Level | Evidence and time |
+|---|---|---|
+| Why request a recount? | | |
+| Why did publication freeze? | | |
+| Why did automatic recovery stall? | | |
+| Why did the alarm appear twice? | | |
+
+Which observation first pointed you in the wrong direction? What changed
+your mind? Name one fix that would prevent the freeze and a separate one
+that would improve the report delivered to the desk.

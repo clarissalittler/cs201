@@ -1,0 +1,8 @@
+03:16:58   Receiver trace   /   one row per successful receive
+Quoted chunks are ASCII. Each \n represents a single line feed.
+A  "RECO"
+B  "GET TEMP\n"
+A  "UNT 41\nPI"
+B  "QUIT\n"
+A  "NG\n"
+03:16:59   Operator   The trace shows bytes. Did the clerk order two recounts?

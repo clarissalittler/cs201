@@ -8,14 +8,24 @@ RAW = level0_syscall level1_branches
 PAIRS = level2_stride level3_frames
 C_BINS = level4_stack_layout level5_elf_patch level6_dynamic_link level7_nx_permissions
 BINS = $(RAW) $(PAIRS) $(C_BINS)
-CONSOLE = ctf check.py repair.py missions.py REPAIRS.md
+CONSOLE = ctf check.py repair.py missions.py incident.py REPAIRS.md OUTAGE.md
+DEMOS = outage/ghost outage/route
+RECORDS = outage/claims.txt outage/waits.txt outage/wire.txt outage/relay.txt \
+          outage/alarm.txt outage/scan.txt outage/alert.txt outage/labels.txt
 REPAIRS = repairs/invoice.s repairs/rate.s repairs/registers.s repairs/invoice_test.c \
           repairs/counter.c repairs/counter.h repairs/counter_test.c \
-          repairs/label.c repairs/label.h repairs/label_test.c
+          repairs/label.c repairs/label.h repairs/label_test.c \
+          repairs/stream.c repairs/stream.h repairs/stream_test.c \
+          repairs/recovery.c repairs/recovery_test.c \
+          repairs/transmit.c repairs/transmit.h repairs/transmit_test.c \
+          repairs/dispatch.rs repairs/dispatch_test.rs
 CONFIG = config.h $(wildcard local_config.h)
 
 .PHONY: all test clean handout test-gdb key
-all: $(BINS)
+all: $(BINS) $(DEMOS)
+
+$(DEMOS): %: %.c
+	$(CC) $(CFLAGS) $(HARDEN) -fPIE -pie -o $@ $<
 
 %.o: %.s $(CONFIG)
 	$(CC) $(ASFLAGS) -include config.h -c $< -o $@
@@ -41,16 +51,16 @@ test: handout
 
 key: handout
 	SHOW_KEY=1 python3 tests.py
-	SHOW_KEY=1 python3 test_station.py Station.test_repairs
+	SHOW_KEY=1 python3 test_station.py Station.test_repairs Station.test_records
 
 test-gdb: all
 	python3 test_gdb.py
 
 handout: all
 	tar --transform='s,^,cs201-ctf/,' -czf cs201-ctf.tar.gz README.md WORKSHEET.md .gdbinit $(BINS) \
-	    $(CONSOLE) $(REPAIRS) \
+	    $(CONSOLE) $(REPAIRS) $(RECORDS) $(DEMOS) outage/ghost.c outage/route.c \
 	    $(addsuffix .s,$(RAW) $(PAIRS)) pair.c level4_stack_layout.c \
 	    level6_dynamic_link.c level7_nx_permissions.c
 
 clean:
-	$(RM) $(BINS) $(addsuffix .o,$(RAW) $(PAIRS)) cs201-ctf.tar.gz
+	$(RM) $(BINS) $(DEMOS) $(addsuffix .o,$(RAW) $(PAIRS)) cs201-ctf.tar.gz

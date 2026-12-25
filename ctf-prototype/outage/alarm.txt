@@ -1,0 +1,8 @@
+03:17:02   Snapshot logger   /   two runs with the same input
+The logger prints one alarm before it forks. Both processes return from main.
+
+Terminal                         Redirected file
+03:17:02 ALARM 41                03:17:02 ALARM 41
+child: snapshot complete         child: snapshot complete
+parent: snapshot archived        03:17:02 ALARM 41
+                                 parent: snapshot archived

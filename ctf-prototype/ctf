@@ -11,6 +11,7 @@ import tempfile
 from textwrap import fill
 
 import check
+import incident
 import repair
 from missions import MISSIONS
 
@@ -23,6 +24,9 @@ HELP = """  open N             Read a dispatch and prepare any repair file
   hint N [1-3]       Reveal the next hint or review a numbered hint
   check N [answers]  Submit observations or compile and test your repair
   note N [text]      Append a line of evidence, or read your notes
+  outage             Review the Great Cedar Station Outage timeline
+  evidence N         Read a recovered source record for Levels 11–18
+  verdict A B C D    Identify the trigger, freeze, blocked restart and echo
   progress           Show the station board
   export [file.md]   Print a Markdown log or create a new file
   help  /  quit      Show commands or leave the console"""
@@ -81,7 +85,8 @@ def current(level, row):
 def board(state):
     done = 0
     print(accent("\n  C E D A R   S T A T I O N") + "    /    CS201 recovery console")
-    groups = {0: "ASSEMBLY", 4: "MEMORY", 5: "ELF AND LINKING", 8: "REPAIR SHOP"}
+    groups = {0: "ASSEMBLY", 4: "MEMORY", 5: "ELF AND LINKING", 8: "REPAIR SHOP",
+              11: "THE GREAT CEDAR STATION OUTAGE"}
     for level, mission in enumerate(MISSIONS):
         if level in groups:
             print(accent(f"\n  {groups[level]}"))
@@ -94,17 +99,21 @@ def board(state):
         print(f"  {mark}  {level:02}  {mission.title:34} L{mission.lecture:<2}  "
               f"{status or (f'hints {hints}/3' if hints else '')}".rstrip())
     print(f"\n  [{'#' * done}{'.' * (len(MISSIONS) - done)}]  {done}/{len(MISSIONS)} recovered")
-    print("  open   guide   hint   check   note   progress   export   help   quit\n")
+    print("  open  guide  hint  check  note  progress  export  outage  help  quit\n")
 
 
 def brief(level, row):
     mission = MISSIONS[level]
     print(accent(f"\n  {level:02}  {mission.title}   /   after Lecture {mission.lecture}"))
     print(fill(mission.task, 74))
+    if level in incident.TIMELINE:
+        print(f"\n  evidence {level}  Read the {incident.TIMELINE[level][0]} station record")
     if level in repair.SOURCES:
         source = repair.prepare(level)
         print(f"\n  Edit {source} in your editor. Leave repairs/ unchanged.")
         print(f"  check {level}     Compile and run the station tests")
+    elif level in incident.FIELDS:
+        print(f"  check {level} {incident.FIELDS[level][0]}")
     else:
         name, fields, *_ = check.LEVELS[level]
         print(f"\n  Program  ./{name}")
@@ -117,10 +126,39 @@ def brief(level, row):
 
 
 def guide(level):
-    filename = "REPAIRS.md" if level in repair.SOURCES else "README.md"
+    if level in incident.TIMELINE:
+        filename = "OUTAGE.md"
+    else:
+        filename = "REPAIRS.md" if level in repair.SOURCES else "README.md"
     sections = (ROOT / filename).read_text(encoding="utf-8").split("\n## ")
     section = next(block for block in sections if block.startswith(f"{level} · "))
     print(re.sub(r"^```\w*\n", "", section, flags=re.M).replace("`", "").replace("**", ""))
+
+
+def recovered(state):
+    return {n for n in incident.TIMELINE if current(n, state.get(str(n), {}))}
+
+
+def reconstruction(state):
+    found = recovered(state)
+    confirmed = set(incident.VERDICT) <= found and state["14"].get("verdict") is True
+    return incident.timeline(found, confirmed)
+
+
+def verdict(state, args):
+    if len(args) != 4 or any(n not in LEVEL_IDS for n in args):
+        raise ValueError("Use verdict TRIGGER FREEZE RESTART ECHO with four level numbers. See OUTAGE.md.")
+    found = recovered(state)
+    if not set(incident.VERDICT) <= found:
+        print("Recover the shipment, wait, relay and alarm records first. Type outage to review your file.")
+        return 1
+    for role, given, expected in zip(incident.ROLES, args, incident.VERDICT):
+        if int(given) != expected:
+            print(f"Revisit the {role}. Which record accounts for it?")
+            return 1
+    update(14, verdict=True)
+    print(reconstruction(load()))
+    return 0
 
 
 def export(state, args):
@@ -135,6 +173,8 @@ def export(state, args):
         lines.extend([f"## {level} · {mission.title}", "", flag, "", mission.evidence, ""])
         lines.extend(row.get("notes") or ["_Add your evidence here._"])
         lines.append("")
+    if recovered(state):
+        lines.extend(["## Incident file", "", "```text", reconstruction(state), "```", ""])
     content = "\n".join(lines)
     if args:
         path = Path(args[0])
@@ -155,22 +195,31 @@ def execute(words):
         print(HELP)
         return 0
     state = load()
+    if command == "outage" and not args:
+        print(reconstruction(state))
+        return 0
+    if command == "verdict":
+        return verdict(state, args)
     if command == "progress" and not args:
         board(state)
         return 0
     if command == "export" and len(args) <= 1:
         export(state, args)
         return 0
-    if command not in ("open", "guide", "note", "hint", "check"):
+    if command not in ("open", "guide", "note", "hint", "check", "evidence"):
         raise ValueError("Use help to see the available commands.")
     if not args or args[0] not in LEVEL_IDS:
         raise ValueError(f"Choose a level from 0 to {len(MISSIONS)-1}. Example: {command} 2")
     level = int(args.pop(0))
     row = state.get(str(level), {})
-    if command in ("open", "guide") and args:
+    if command in ("open", "guide", "evidence") and args:
         raise ValueError(f"Usage: {command} N")
     if command == "open":
         brief(level, row)
+    elif command == "evidence":
+        if level not in incident.TIMELINE:
+            raise ValueError("Outage evidence is available for Levels 11 through 18.")
+        print(incident.evidence(level))
     elif command == "guide":
         guide(level)
     elif command == "note":
@@ -192,6 +241,10 @@ def execute(words):
             flag = repair.test(level)
             if not flag:
                 return 1
+        elif level in incident.FIELDS:
+            flag = incident.observe(level, args)
+            if not flag:
+                return 1
         else:
             fields = check.LEVELS[level][1]
             if len(args) != len(fields.split()):
@@ -203,6 +256,10 @@ def execute(words):
             flag = flags[0]
         update(level, flag=flag)
         print(accent("Captured " + flag, 32))
+        if level in incident.TIMELINE:
+            time, _, fact = incident.TIMELINE[level]
+            print(fill(f"{time}  {fact}", 74))
+            print("Type outage to review the incident file.")
         print(fill(f"Save evidence with note {level} TEXT. " + MISSIONS[level].evidence, 74))
     return 0
 

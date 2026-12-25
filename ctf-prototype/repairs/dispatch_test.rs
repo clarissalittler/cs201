@@ -1,0 +1,21 @@
+#![forbid(unsafe_code)]
+#[path = "../work/dispatch.rs"]
+mod dispatch;
+
+fn main() {
+    for route in ["41", "North", "", "SapIN-Δ"] {
+        let mut input = String::from(route);
+        let original = input.clone();
+        let address = original.as_ptr();
+        let (saved, count) = dispatch::archive(original);
+        assert_eq!(saved.as_ptr(), address, "return the original allocation");
+        assert_eq!(saved, route);
+        assert_eq!(count, route.len());
+        assert_eq!(dispatch::stamp(&mut input), route.len());
+        assert_eq!(input, format!("{route} OK"));
+        let owned: String = dispatch::tag(&input);
+        drop(input);
+        assert_eq!(owned, format!("Cedar/{route} OK"));
+    }
+    println!("All station tests passed.");
+}

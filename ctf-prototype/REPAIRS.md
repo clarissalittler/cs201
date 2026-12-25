@@ -1,5 +1,8 @@
 # Cedar Station · Repair shop
 
+These are the standalone repairs for Levels 8–10. For the four repairs
+connected to shipment 41 see [The Great Cedar Station Outage](OUTAGE.md).
+
 Work in your own extracted copy with GCC, GNU ld and pthreads on x86-64
 Linux. Run `./ctf open 8` from the shell to create your first editable
 file in `work/`. Open it in your preferred editor. All three repairs use

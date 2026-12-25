@@ -1,0 +1,27 @@
+03:16:48   North stores, shipment 41   /   close of shift
+Manifest   Four workers. Twenty-four bins numbered 0 through 23.
+           Each bin should get one inspection. Ranges include both ends.
+           Only DONE lines count. A retry can be cancelled before it runs.
+
+tick   crew    action   bins
+ 01    Alder   CLAIM    00-02
+ 02    Birch   CLAIM    03-05
+ 03    Cedar   CLAIM    06-08
+ 04    Dogwood CLAIM    09-11
+ 05    Birch   DONE     03-05
+ 06    Birch   CLAIM    12-14
+ 07    Alder   DONE     00-02
+ 08    Cedar   DONE     06-08
+ 09    Dogwood DONE     09-11
+ 10    Alder   CLAIM    15-17
+ 11    Cedar   CLAIM    12-14
+ 12    Birch   DONE     12-14
+ 13    Dogwood CLAIM    21-23
+ 14    Cedar   DONE     12-14
+ 15    Dogwood DONE     21-23
+ 16    Alder   DONE     15-17
+ 17    Birch   CLAIM    18-20
+ 18    Birch   CANCEL   18-20
+
+03:16:49   Dashboard   24 inspections / 24 planned. Green.
+03:16:50   Clerk       Physical seal still intact on an expected bin.

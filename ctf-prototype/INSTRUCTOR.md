@@ -1,14 +1,15 @@
 # Running Cedar Station in CS201
 
 Use [README.md](README.md) as the student guide and [WORKSHEET.md](WORKSHEET.md)
-as a capture log. [REPAIRS.md](REPAIRS.md) covers the three repair tasks. [PLAN.md](PLAN.md) has the revised lecture alignment.
+as a capture log. [REPAIRS.md](REPAIRS.md) covers standalone repairs. [OUTAGE.md](OUTAGE.md) covers the eight linked levels. [PLAN.md](PLAN.md) has the revised lecture alignment.
 
 ## Prepare a section
 
 Build on the x86-64 Linux system where students will work, especially if the
 server uses an older glibc than your laptop. Use GCC, GNU Make, binutils,
 GNU tar, Python 3.8+, GDB and xxd. The checker uses only Python's standard
-library. Level 6 expects the glibc loader and Level 7 reads procfs.
+library. The full tests, key and Level 18 require rustc with Rust 2021
+support. No packages or Cargo downloads are needed. Level 6 expects the glibc loader and Level 7 reads procfs.
 
 ```sh
 make clean
@@ -22,14 +23,15 @@ make handout
 - `make test` checks all 256 gate inputs, malformed submissions, correct and
   incorrect answers for every level, the two label boundaries, ELF stripping,
   the stack protector, dynamic relocations and page permissions. It also
-  extracts a fresh handout to test saved sessions, exports, all three
-  broken starters, partial fixes, corrected programs and changed source.
+  extracts a fresh handout to test saved sessions, exports, all seven
+  broken starters, partial fixes, corrected programs, changed source,
+  the four outage investigations and the final verdict.
 - `make test-gdb` runs the student breakpoints for Levels 0–4 and 8. It needs a host
   that permits GDB to trace processes it starts. Run this on the teaching
   machine before scheduling the lab.
 - `make key` runs the checks and prints the expected commands and flags for
   **this build** for Levels 0–7, then prints one tested patch for each
-  repair. Other correct edits can earn different flags. Keep the output
+  repair plus observation commands and the case verdict. Other correct edits can earn different flags. Keep the output
   with the corresponding archive. Compiler and linker changes can alter
   offsets and instruction bytes.
 - `make handout` writes `cs201-ctf.tar.gz`. The archive contains the binaries,
@@ -51,7 +53,7 @@ it. Flags reflect the submitted observations or the tested repair source.
 They are easy to share. Use the trace and explanation to assess understanding.
 No scores, names or submissions leave the machine through the checker.
 
-## Running a repair lab
+## Running a standalone repair lab
 
 Students need GCC, GNU binutils and pthreads for repairs, including when
 using the prebuilt archive. Give each student a writable extraction. With
@@ -82,6 +84,45 @@ The repair helpers are supplied infrastructure. Students edit only
 `work/invoice.s`, `work/counter.c` and `work/label.c`. Understanding
 barriers, linker wrapping and the assembly register test harness is
 outside the required explanation. These time estimates await classroom use.
+
+## The Great Cedar Station Outage · instructor spoilers
+
+Use the case to practice choosing evidence. Start with `open` and
+`evidence`, ask pairs for competing explanations and only then show
+`guide`. Each record stands alone. For a shorter mystery after Lecture 16,
+use 13, 14, 12 and 15. These four suffice for the verdict. The two network
+repairs prepare students for Assignment 4 without requiring a server.
+Add the Rust epilogue when the class reaches ownership.
+
+| Level | Earliest use and estimate | What to listen for |
+|---|---|---|
+| 11 · Some Assembly Required | [Lecture 17](../fall2026/lecture17/Agenda.org), 25–35 min | One recount crosses A. B's complete command arrives while A has a prefix pending. Application acceptance needs separate evidence. |
+| 12 · The Last Message | [Lecture 15](../fall2026/lecture15/Agenda.org), 15–20 min | The auditor must close its duplicate write end. It waits for a relay that needs EOF. The trial varies descriptor numbers and uses poll to observe the would-be hang. |
+| 13 · The Missing Shipment | [Lecture 11](../fall2026/lecture11/Agenda.org), 10–15 min | Birch and Cedar finish 12–14 twice in aggregate. Bins 18–20 are absent. A tally proves coverage failure without proving the implementation defect. |
+| 14 · Everybody Is Waiting | [Lecture 12](../fall2026/lecture12/Agenda.org), 10–15 min | A condition wait permits progress, B's recorder can release L, and C shows the first cycle. Both paths can adopt Q before L. |
+| 15 · The Ghost Writer | [Lecture 16](../fall2026/lecture16/Agenda.org), 10–15 min | Follow the pending bytes through the fork. Ask what a second generation inherits. Use explicit modes on noninteractive terminals. |
+| 16 · The Fastest Route | [Lecture 13](../fall2026/lecture13/Agenda.org), 15–20 min | Column indices 0 and 8 contend for set zero. Accept any timing order with a reasoned interpretation. The scanner finished before the freeze. |
+| 17 · Return to Sender | [Lecture 17](../fall2026/lecture17/Agenda.org), 15–25 min | Only 37 bytes reached the desk. Retry the unsent suffix. EINTR preserves the offset. An error after partial success still matters. |
+| 18 · Borrowed Time | [Lecture 21 examples](../fall2026/lecture21/ownership/src/bin/02_borrow.rs), 20–30 min | Read length before losing access, end the shared borrow before mutation, return an owned tag. The port postdates the incident. |
+
+These are planning estimates. The eight records are a fictional incident.
+The two network replays use supplied chunks and a scripted transport.
+The pipe, cache and buffering experiments run real local programs.
+The Rust check compiles the student's file first so the initial errors
+point to student code. The harness then checks ownership and behavior.
+
+**Debrief** · Ask for the cause, a separate recovery failure and two
+misleading observations before revealing the verdict. The bad coverage
+prompted a recount. The lock cycle froze publication. The relay's
+inherited writer prevented automatic recovery. The two alarm lines came
+from one buffered message. A short send hid the reason. A lock-order
+change and a send-loop repair address different problems.
+
+The console saves the verdict with Level 14 and includes the reconstruction
+in exports. All eight current flags and the verdict reveal the closing
+shift note. Changing a relevant repair removes its finding until a recheck.
+The automatic summary is supplied by the station. Grade the student's own
+timeline, causal argument, and supporting traces separately.
 
 ## Change the first four puzzles
 

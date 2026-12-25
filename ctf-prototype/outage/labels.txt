@@ -1,0 +1,6 @@
+03:22:00   Paper ledger   /   return to service
+A manual restart restored the publication heartbeat for shipment 41.
+The desk needs permanent labels for the evidence before the scratch strings
+are reused. The replacement program does not compile. The Rust port was
+started AFTER the restart. It was never part of the failed service.
+Example  input "41" -> archive ("41", 2), stamped "41 OK", tag "Cedar/41 OK".

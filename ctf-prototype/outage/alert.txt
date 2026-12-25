@@ -1,0 +1,5 @@
+03:17:04   Watchdog report   /   outbound delivery receipt
+Format       100 bytes, including zero bytes. Reason field starts at byte 64.
+Sender       requested 100, transport accepted 37, logged success.
+Receiver     37 bytes collected. Header says shipment 41. Reason missing.
+Trace ends   no subsequent calls for this report.
